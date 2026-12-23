@@ -849,13 +849,208 @@ Review and reconcile the resource configuration before applying.
 ### State commands
 
 ```bash
+## Terraform State Management Commands
+
+Terraform state is used to maintain the mapping between resources defined in Terraform configuration files and the actual infrastructure running in the cloud.
+
+State management commands help us inspect, move, remove, and manage resources tracked by Terraform.
+
+### 1. List Terraform-managed resources
+
+```bash
 terraform state list
+```
+
+**Purpose:** Lists all resources currently tracked in the Terraform state file.
+
+**Example output:**
+
+```text
+aws_instance.bastion
+aws_security_group.bastion
+aws_vpc.main
+aws_subnet.public
+aws_internet_gateway.main
+```
+
+**Use cases:**
+- Check which resources Terraform manages.
+- Verify whether a resource exists in the current state.
+- Find the exact resource address before using other state commands.
+
+### 2. Show resource details
+
+```bash
 terraform state show <resource-address>
+```
+
+**Purpose:** Displays detailed information about a specific resource stored in Terraform state.
+
+**Example:**
+
+```bash
+terraform state show aws_instance.bastion
+```
+
+**Use cases:**
+- Check EC2 instance details.
+- Verify resource IDs and attributes.
+- Inspect subnet IDs, VPC IDs, security groups, and other properties.
+
+### 3. Move a resource in Terraform state
+
+```bash
 terraform state mv <source> <destination>
+```
+
+**Purpose:** Changes the resource address inside Terraform state without destroying or recreating the actual infrastructure.
+
+**Example:**
+
+```bash
+terraform state mv aws_instance.bastion module.bastion.aws_instance.this
+```
+
+**Use cases:**
+- Refactor Terraform code into modules.
+- Rename resources.
+- Change resource addresses while preserving existing infrastructure.
+
+**Important:** After moving a resource, update the Terraform configuration to match the new address. Run `terraform plan` to verify that Terraform does not propose unexpected infrastructure changes.
+
+### 4. Remove a resource from Terraform state
+
+```bash
 terraform state rm <resource-address>
+```
+
+**Purpose:** Removes a resource from Terraform state without deleting the actual infrastructure.
+
+**Example:**
+
+```bash
+terraform state rm aws_instance.bastion
+```
+
+**Use cases:**
+- Stop Terraform from managing a particular resource.
+- Transfer resource management to another Terraform configuration.
+- Remove an incorrect state entry.
+
+**Important:**
+- This command does NOT delete the EC2 instance from AWS.
+- The real infrastructure continues running.
+- If the resource remains in your Terraform configuration, the next `terraform plan` may propose creating it again because it is no longer tracked.
+
+### 5. Pull Terraform state
+
+```bash
 terraform state pull
 ```
 
+**Purpose:** Downloads and displays the current state snapshot from the configured backend.
+
+**Example:**
+
+```bash
+terraform state pull
+```
+
+To save a backup:
+
+```bash
+terraform state pull > terraform-state-backup.json
+```
+
+**Use cases:**
+- Take a backup of remote Terraform state.
+- Inspect the current state snapshot.
+- Troubleshoot state-related issues.
+- Review state information before performing sensitive operations.
+
+**Important:** Terraform state may contain sensitive information such as passwords, tokens, and other secrets. Never commit state files or backups to a public Git repository.
+
+---
+
+### Additional Important Terraform State Commands
+
+| Command | Purpose |
+|---|---|
+| `terraform state push <file>` | Pushes a local state snapshot to the configured backend. Use with extreme caution. |
+| `terraform state replace-provider <from> <to>` | Replaces a provider reference in the state. |
+| `terraform import <address> <id>` | Imports an existing infrastructure resource into Terraform state. |
+| `terraform force-unlock <LOCK_ID>` | Removes a stale state lock when you have confirmed no Terraform operation is running. |
+| `terraform plan -refresh-only` | Previews state updates based on the actual infrastructure. |
+
+### Practical Example: State Management Workflow
+
+```bash
+# Step 1: Initialize Terraform
+terraform init
+
+# Step 2: List resources
+terraform state list
+
+# Step 3: Inspect an EC2 instance
+terraform state show aws_instance.bastion
+
+# Step 4: Backup remote state
+terraform state pull > terraform-state-backup.json
+
+# Step 5: Review infrastructure changes
+terraform plan
+```
+
+### Important Best Practices
+
+1. Always take a state backup before making manual state changes.
+2. Never manually edit Terraform state JSON unless absolutely necessary.
+3. Do not run state-changing commands while another Terraform operation is running.
+4. Use remote state locking to prevent concurrent modifications.
+5. Restrict access to state files because they may contain sensitive values.
+6. Run `terraform plan` after state modifications to verify the result.
+7. Keep state files and backups out of Git repositories.
+
+### Interview Questions and Answers
+
+**Q1. What is the difference between `terraform state rm` and `terraform destroy`?**
+
+- `terraform state rm`: Removes the resource from Terraform state but keeps the real infrastructure.
+- `terraform destroy`: Deletes infrastructure managed by the Terraform configuration.
+
+**Q2. What is the purpose of `terraform state mv`?**
+
+It moves a resource to a new address in Terraform state without recreating the actual infrastructure.
+
+**Q3. How do you check which resources Terraform manages?**
+
+```bash
+terraform state list
+```
+
+**Q4. How do you inspect the details of an EC2 instance in Terraform state?**
+
+```bash
+terraform state show aws_instance.bastion
+```
+
+**Q5. How do you take a backup of remote Terraform state?**
+
+```bash
+terraform state pull > terraform-state-backup.json
+```
+
+**Q6. Does `terraform state rm` delete the actual AWS resource?**
+
+No. It only removes the resource from Terraform state. The resource continues running in AWS.
+
+**Q7. Why is Terraform state locking important?**
+
+State locking prevents multiple users or Terraform processes from modifying the same state simultaneously, reducing the risk of state corruption.
+
+---
+
+**Remember:** Terraform state is critical to infrastructure management. Always protect it, back it up, and verify changes with `terraform plan`.
 State commands can change resource tracking. Always back up and understand the impact before using them.
 
 ## 🌍 22. Terraform Environments
